@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-self-test",
+  "name": "自测：宿主界面",
+  "category": "入门",
+  "description": "不依赖其他 App：启动 ScriptWisp 自己，截图后按设置的轮数循环等待，用来验证无障碍服务、设置表单和运行日志都正常。",
+  "targetPackage": "io.github.sylphinford.scriptwisp",
+  "settings": [
+    {"key": "rounds", "label": "等待轮数", "type": "number", "default": 2, "min": 1, "max": 10},
+    {"key": "take_shot", "label": "保存截图", "type": "switch", "default": true}
+  ],
+  "steps": [
+    {
+      "op": "if",
+      "when": "{{take_shot}}",
+      "then": [
+        {"op": "screenshot", "name": "sample-self-test"}
+      ]
+    },
+    {
+      "op": "loop",
+      "times": "{{rounds}}",
+      "steps": [
+        {"op": "sleep", "ms": 400}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "ui-test",
+  "name": "界面运行流程测试",
+  "category": "测试",
+  "description": "在 App 内点「填写设置并运行」时使用：不依赖首页控件，只做截图与等待，验证设置表单、运行日志页和停止通知。",
+  "targetPackage": "io.github.sylphinford.scriptwisp",
+  "settings": [
+    {"key": "rounds", "label": "等待轮数", "type": "number", "default": 2, "min": 1, "max": 10},
+    {"key": "take_shot", "label": "保存截图", "type": "switch", "default": true}
+  ],
+  "steps": [
+    {"op": "if", "when": "{{take_shot}}", "then": [{"op": "screenshot", "name": "ui_test"}]},
+    {"op": "loop", "times": "{{rounds}}", "steps": [{"op": "sleep", "ms": 500}]}
+  ]
+}

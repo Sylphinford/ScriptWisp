@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScriptWisp</string>
+    <string name="accessibility_label">ScriptWisp 自动化服务</string>
+    <string name="accessibility_description">用于按脚本读取界面控件并自动点击、输入、滑动。只在执行你启动的脚本时工作。</string>
+</resources>

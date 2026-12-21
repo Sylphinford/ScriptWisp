@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "urn:scriptwisp:schema:script:1",
+  "title": "ScriptWisp 脚本包（结构校验）",
+  "description": "只约束脚本包的整体结构；op 与参数是否合法以 contract/capabilities.json 为准，由 `swisp validate` 做语义校验。",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "steps"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "description": "脚本唯一标识，同时是文件名，如 login-flow"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "展示名"
+    },
+    "category": {
+      "type": "string",
+      "default": "未分类",
+      "description": "App 内分类"
+    },
+    "description": {
+      "type": "string"
+    },
+    "targetPackage": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$",
+      "description": "目标 App 包名，执行时校验前台包名"
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/setting"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/step"
+      }
+    },
+    "recovery": {
+      "$ref": "#/definitions/recovery"
+    }
+  },
+  "definitions": {
+    "setting": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "type"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z_][a-z0-9_]*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "switch",
+            "select",
+            "secret"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "default": {},
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "advanced": {
+          "type": "boolean"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "help": {
+          "type": "string"
+        }
+      }
+    },
+    "selector": {
+      "type": "object",
+      "required": [
+        "by",
+        "value"
+      ],
+      "properties": {
+        "by": {
+          "enum": [
+            "id",
+            "text",
+            "textContains",
+            "desc",
+            "descContains",
+            "clickableDesc",
+            "className"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "description": "匹配值；除 clickableDesc 可为空串（匹配区域内任意可点击且有 desc 的控件）外必须非空"
+        },
+        "index": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "匹配序号（从 0 开始），可为整数或 {{var}} 模板"
+        },
+        "region": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1,
+          "description": "可选：只在该包名处于前台时匹配，可写 {{key}} 模板；用于无全局 targetPackage 的脚本做局部防误触"
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "type": "string"
+        },
+        "when": {
+          "type": "string"
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/step"
+          }
+        },
+        "else": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/step"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/step"
+          }
+        },
+        "selector": {
+          "$ref": "#/definitions/selector"
+        }
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "description": "错误自检/回到目标界面：目标缺失或前台应用不符时按当前界面匹配恢复动作并重试原步骤",
+      "properties": {
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "default": 2
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000,
+          "default": 600
+        },
+        "handlers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "screen",
+              "steps"
+            ],
+            "properties": {
+              "screen": {
+                "$ref": "#/definitions/selector"
+              },
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/definitions/step"
+                }
+              }
+            }
+          }
+        },
+        "fallback": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/step"
+          }
+        }
+      }
+    }
+  }
+}

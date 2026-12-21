@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-hello",
+  "name": "试用：打个招呼",
+  "category": "入门",
+  "description": "第一次用先跑这个：在设置里改「你的称呼」和等待时间，点「开始运行」——按你的参数等一会儿并截一张图，运行日志能看到每一步。",
+  "settings": [
+    {"key": "nickname", "label": "你的称呼", "type": "text", "default": "小精灵", "placeholder": "比如：小精灵"},
+    {"key": "wait_ms", "label": "等待毫秒", "type": "number", "default": 800, "min": 100, "max": 5000}
+  ],
+  "steps": [
+    {"op": "sleep", "ms": "{{wait_ms}}"},
+    {"op": "screenshot", "name": "hello-{{nickname}}"}
+  ]
+}

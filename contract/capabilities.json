@@ -1,0 +1,167 @@
+{
+  "engine": "scriptwisp",
+  "applicationId": "io.github.sylphinford.scriptwisp",
+  "engineVersion": "0.3.0",
+  "schemaVersion": 1,
+  "doc": "ScriptWisp 引擎能力清单。PC 端工具与 Android 宿主 App 共用同一份契约；AI 生成脚本前先读本文件，只允许使用这里声明的 op、参数名与类型。",
+  "selector": {
+    "by": ["id", "text", "textContains", "desc", "descContains", "clickableDesc", "className"],
+    "fields": ["by", "value", "index", "region", "package"],
+    "note": "by=id 匹配完整 resource-id；text 精确匹配文本；textContains 包含匹配；desc 精确匹配内容描述；descContains 包含匹配内容描述（适合标题/数值会变的卡片，如 descContains \"进度\"）；clickableDesc 匹配可点击且带内容描述的控件（value 可为空串或子串，适合按区域点列表卡片等动态标题）；className 匹配控件类名。index 从 0 开始，默认 0，可写数字或 {{var}} 模板（按动态序号取第 N 个匹配）；仅在同类匹配多个时使用。可选 region=[x1,y1,x2,y2] 只匹配中心点落在屏幕矩形内的节点，用于锁定无文字无 id 的图标（如弹窗关闭 X）。可选 package=<包名>（支持 {{key}} 模板）只在该应用处于前台时匹配；用于脚本不设全局 targetPackage 时给关键步骤做局部防误触，前台不符会触发恢复自检。"
+  },
+  "recovery": {
+    "summary": "脚本级错误自检（可选顶层字段 recovery，v0.2.0+）：当步骤找不到目标（waitFor/tap 选择器/input/assert 超时、waitAny 无命中）或前台应用不是 targetPackage 时，不直接失败停止，而是读取当前界面并按规则尝试回到目标界面：按顺序用 handlers[i].screen 匹配当前屏幕，命中就执行对应 steps（如 back、launch、关弹窗）；都没命中就执行 fallback 通用步骤；随后等待 settleMs 重试原步骤，最多 maxAttempts 次，耗尽后才以最后错误失败。",
+    "fields": [
+      {"name": "maxAttempts", "type": "integer", "default": 2, "min": 0, "max": 5, "desc": "单个步骤失败后最多自检恢复并重试的次数，0 表示关闭"},
+      {"name": "settleMs", "type": "integer", "default": 600, "min": 0, "max": 5000, "desc": "每次恢复动作执行后、重试原步骤前等待界面稳定的毫秒"},
+      {"name": "handlers", "type": "array", "desc": "按顺序识别当前界面：[{screen: <selector>, steps: [步骤...]}]；screen 命中当前界面即执行其 steps（handlers 与 fallback 至少有一个）"},
+      {"name": "fallback", "type": "steps", "desc": "可选：没有任何 handler 命中时的通用恢复步骤（如 back、launch 目标 App）"}
+    ],
+    "example": {
+      "maxAttempts": 2,
+      "settleMs": 800,
+      "handlers": [
+        {"screen": {"by": "desc", "value": "关闭弹层"}, "steps": [{"op": "back"}, {"op": "sleep", "ms": 1200}]},
+        {"screen": {"by": "textContains", "value": "跳过"}, "steps": [{"op": "tap", "selector": {"by": "textContains", "value": "跳过"}}, {"op": "sleep", "ms": 600}]}
+      ],
+      "fallback": [{"op": "back"}, {"op": "sleep", "ms": 900}]
+    }
+  },
+  "settingTypes": ["text", "number", "switch", "select", "secret"],
+  "template": "字符串里的 {{key}} 会替换为同名设置项或运行时变量（counter/read 定义）的值；整串只有占位符时保留原值类型（number 仍是数字）。支持随机选择函数 {{pick:词1|词2|...}}：每次渲染随机返回其中一个词，可用于随机搜索词等场景。",
+  "ops": [
+    {
+      "name": "launch",
+      "summary": "启动指定包名的 App",
+      "params": [
+        {"name": "package", "type": "string", "required": true, "desc": "目标 App 包名，如 com.example.app"},
+        {"name": "waitMs", "type": "integer", "default": 1500, "min": 0, "max": 60000, "desc": "启动后额外等待毫秒"}
+      ]
+    },
+    {
+      "name": "waitFor",
+      "summary": "等待控件出现，超时失败",
+      "params": [
+        {"name": "selector", "type": "selector", "required": true},
+        {"name": "timeout", "type": "integer", "default": 8000, "min": 100, "max": 120000, "desc": "最长等待毫秒"}
+      ]
+    },
+    {
+      "name": "tap",
+      "summary": "点击控件或坐标，可长按",
+      "params": [
+        {"name": "selector", "type": "selector", "desc": "与 x、y 二选一"},
+        {"name": "x", "type": "number", "min": 0},
+        {"name": "y", "type": "number", "min": 0},
+        {"name": "duration", "type": "integer", "default": 80, "min": 30, "max": 5000, "desc": "按住毫秒，>500 视为长按"},
+        {"name": "timeout", "type": "integer", "default": 5000, "min": 100, "max": 60000, "desc": "按选择器等待控件的最长毫秒"},
+        {"name": "jitter", "type": "integer", "default": 0, "min": 0, "max": 500, "desc": "落点随机偏移 ±像素（X/Y 各自随机），默认 0 不偏移；按控件点击时限制在该控件可见范围内"},
+        {"name": "durationJitter", "type": "integer", "default": 0, "min": 0, "max": 1000, "desc": "按住毫秒随机偏移 ±毫秒，结果夹在 30~5000，默认 0 不偏移"}
+      ]
+    },
+    {
+      "name": "input",
+      "summary": "向输入框填入文本",
+      "params": [
+        {"name": "selector", "type": "selector", "required": true, "desc": "目标输入框，建议用 resource-id 或 EditText + index"},
+        {"name": "text", "type": "string", "required": true, "desc": "要填入的内容，支持 {{key}}"},
+        {"name": "clear", "type": "boolean", "default": true, "desc": "填入前是否清空"}
+      ]
+    },
+    {
+      "name": "swipe",
+      "summary": "从一点滑动到另一点",
+      "params": [
+        {"name": "x1", "type": "number", "required": true, "min": 0},
+        {"name": "y1", "type": "number", "required": true, "min": 0},
+        {"name": "x2", "type": "number", "required": true, "min": 0},
+        {"name": "y2", "type": "number", "required": true, "min": 0},
+        {"name": "duration", "type": "integer", "default": 300, "min": 50, "max": 10000},
+        {"name": "jitter", "type": "integer", "default": 0, "min": 0, "max": 500, "desc": "起点与终点各自随机偏移 ±像素（X/Y 各自随机），默认 0 不偏移"}
+      ]
+    },
+    {
+      "name": "assert",
+      "summary": "断言页面上存在某控件，否则失败",
+      "params": [
+        {"name": "selector", "type": "selector", "required": true},
+        {"name": "timeout", "type": "integer", "default": 5000, "min": 100, "max": 120000},
+        {"name": "onFail", "type": "string", "default": "stop", "enum": ["stop", "screenshot"], "desc": "stop=直接失败；screenshot=截图留证后失败"}
+      ]
+    },
+    {
+      "name": "sleep",
+      "summary": "无条件等待",
+      "params": [
+        {"name": "ms", "type": "integer", "required": true, "min": 0, "max": 600000}
+      ]
+    },
+    {
+      "name": "back",
+      "summary": "系统返回键",
+      "params": []
+    },
+    {
+      "name": "home",
+      "summary": "回到桌面",
+      "params": []
+    },
+    {
+      "name": "if",
+      "summary": "条件分支，when 引用设置项",
+      "params": [
+        {"name": "when", "type": "condition", "required": true, "desc": "如 {{slow_mode}} 或 {{mode == 'pwd' && rounds > 0}}"},
+        {"name": "then", "type": "steps", "required": true, "desc": "条件为真时执行的步骤"},
+        {"name": "else", "type": "steps", "desc": "条件为假时执行的步骤，可省略"}
+      ]
+    },
+    {
+      "name": "loop",
+      "summary": "重复执行一组步骤",
+      "params": [
+        {"name": "times", "type": "integer", "required": true, "min": 1, "max": 500, "desc": "次数，可用 {{key}} 引用数字设置"},
+        {"name": "steps", "type": "steps", "required": true},
+        {"name": "until", "type": "selector", "desc": "可选：每轮结束后检查，若该控件已出现则提前结束循环（用于列表条数或弹窗出现时机不确定等场景）"},
+        {"name": "whileWhen", "type": "condition", "desc": "可选：每轮开始前求值条件（可引用设置项/运行时变量，如 {{count < target}}），不成立则正常结束循环（不算失败）"},
+        {"name": "whileExists", "type": "selector", "desc": "可选：每轮开始前检查当前界面是否还有该控件，不存在则正常结束循环（用于“处理完所有 +10 卡片”这类动态数量）"}
+      ]
+    },
+    {
+      "name": "waitAny",
+      "summary": "等待多个条件中任意一个出现，命中后执行对应步骤",
+      "params": [
+        {"name": "timeout", "type": "integer", "default": 90000, "min": 100, "max": 300000, "desc": "最长等待毫秒，超时则本步失败"},
+        {"name": "cases", "type": "cases", "required": true, "desc": "数组，每项 {\"selector\": {...}, \"steps\": [...]}；按顺序检查，任一选择器匹配即执行其 steps"}
+      ]
+    },
+    {
+      "name": "counter",
+      "summary": "维护运行时变量（计数器/记忆值），仅本次运行内有效，供后续模板 {{name}} 与 when/whileWhen 条件引用",
+      "params": [
+        {"name": "name", "type": "string", "required": true, "desc": "变量名，小写字母/数字/下划线，如 task_pts"},
+        {"name": "add", "type": "number", "desc": "在当前值上累加（未定义时从 0 开始），支持 {{var}} 模板；与 set 至少填一个"},
+        {"name": "set", "type": "number", "desc": "先把变量设为该值（可再叠加 add），支持 {{var}} 模板"}
+      ]
+    },
+    {
+      "name": "read",
+      "summary": "读取当前界面某控件的文本或描述，可选用正则提取并存入运行时变量（用于核对任务进度等）",
+      "params": [
+        {"name": "selector", "type": "selector", "required": true},
+        {"name": "var", "type": "string", "required": true, "desc": "存入的变量名，如 progress_val"},
+        {"name": "prop", "type": "string", "enum": ["text", "desc"], "default": "text", "desc": "读取 text 还是 content-desc（部分卡片的进度信息只在 content-desc）"},
+        {"name": "regex", "type": "string", "desc": "可选正则；提供时取捕获组内容并尽量转成数字（如 进度\\s*(\\d+)\\s*/\\s*\\d+）"},
+        {"name": "group", "type": "integer", "default": 1, "min": 0, "max": 5, "desc": "正则捕获组序号，默认 1"},
+        {"name": "timeout", "type": "integer", "default": 5000, "min": 100, "max": 30000, "desc": "等待控件出现及内容匹配的最长毫秒"},
+        {"name": "default", "type": "number", "desc": "可选：超时仍未找到 selector（或正则未匹配）时，把该值写入变量并正常继续，不报错；用于卡片完成后结构变化消失的场景（如传 {{target_val}}）"}
+      ]
+    },
+    {
+      "name": "screenshot",
+      "summary": "保存一张截图作为运行记录",
+      "params": [
+        {"name": "name", "type": "string", "desc": "文件名（不含扩展名），支持 {{key}} 模板，省略则按时间自动命名"}
+      ]
+    }
+  ]
+}
