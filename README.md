@@ -129,3 +129,7 @@ python pc/swisp.py logs
 ## 免责声明
 
 本项目按“现状”提供，不附带任何明示或暗示的担保。请在合法合规、已获授权的设备与账号上使用，并自行承担使用风险。完整条款见 [DISCLAIMER.md](DISCLAIMER.md)。
+
+## License
+
+本项目采用 [MIT License](LICENSE) 授权。
