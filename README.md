@@ -4,6 +4,8 @@ ScriptWisp 是一个个人自用的 Android 自动化宿主 App：借助系统�
 
 当前版本：`0.3.0`（`applicationId`：`io.github.sylphinford.scriptwisp`，`minSdk 26` / `targetSdk 35`）。
 
+> 使用前请阅读 [DISCLAIMER.md](DISCLAIMER.md)（免责声明）。
+
 ## 特性
 
 - **JSON 脚本 DSL**：15 种操作（`launch` / `waitFor` / `tap` / `input` / `swipe` / `assert` / `sleep` / `back` / `home` / `if` / `loop` / `waitAny` / `counter` / `read` / `screenshot`），由 `contract/capabilities.json` 统一定义。
@@ -123,3 +125,7 @@ python pc/swisp.py logs
 - 本项目为个人自用工具，默认不附带任何面向具体第三方应用的脚本；`scripts/` 中只包含占位示例与宿主自测脚本。
 - `scripts/` 中的 `login-flow.json` 使用虚构包名 `com.demo.app` 与占位选择器，实际使用时请按页面快照替换。
 - 页面快照 `pages/`、构建产物与编辑器配置已列入 `.gitignore`，不会进入版本库。
+
+## 免责声明
+
+本项目按“现状”提供，不附带任何明示或暗示的担保。请在合法合规、已获授权的设备与账号上使用，并自行承担使用风险。完整条款见 [DISCLAIMER.md](DISCLAIMER.md)。
