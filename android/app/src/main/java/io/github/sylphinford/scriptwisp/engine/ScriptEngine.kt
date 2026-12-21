@@ -344,7 +344,10 @@ class ScriptEngine(
                     val node = findNode(svc, sel, timeout, targetPackage) ?: throw TargetMissingException("未找到控件 ${sel.desc()}")
                     val rect = Rect()
                     node.getBoundsInScreen(rect)
-                    if (rect.width() <= 0 || rect.height() <= 0) throw StepException("控件 ${sel.desc()} 没有可见区域")
+                    if (rect.width() <= 0 || rect.height() <= 0) {
+                        // 当作目标缺失交给 recovery（可在 settle 后重新查找）；正常匹配阶段已过滤零尺寸节点
+                        throw TargetMissingException("控件 ${sel.desc()} 没有可见区域")
+                    }
                     // 随机偏移后仍限制在控件可见范围内，避免偏出控件点到旁边
                     val maxX = (rect.right - 1).coerceAtLeast(rect.left).toFloat()
                     val maxY = (rect.bottom - 1).coerceAtLeast(rect.top).toFloat()
@@ -690,10 +693,14 @@ class ScriptEngine(
     }
 
     private fun matches(node: AccessibilityNodeInfo, sel: Sel): Boolean {
+        // 只匹配当前对用户可见且区域非空的控件：过滤过场动画/隐藏遮罩里的不可见节点，
+        // 避免 waitAny 被隐藏图标提前误命中，或 tap 到零尺寸节点。
+        if (!node.isVisibleToUser) return false
+        val rect = Rect()
+        node.getBoundsInScreen(rect)
+        if (rect.width() <= 0 || rect.height() <= 0) return false
         val region = sel.region
         if (region != null) {
-            val rect = Rect()
-            node.getBoundsInScreen(rect)
             val cx = rect.centerX()
             val cy = rect.centerY()
             if (cx < region[0] || cx > region[2] || cy < region[1] || cy > region[3]) return false

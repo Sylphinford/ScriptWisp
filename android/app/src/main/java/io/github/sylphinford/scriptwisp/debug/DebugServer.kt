@@ -136,7 +136,7 @@ object DebugServer {
 
                 path == "/status" && method == "GET" -> 200 to JSONObject()
                     .put("app", "scriptwisp")
-                    .put("version", "0.3.0")
+                    .put("version", "0.3.1")
                     .put("accessibilityEnabled", AutoAccessibilityService.instance != null)
                     .put("debugPort", PORT)
                     .put("scriptsDir", ScriptStore.scriptsDir(app).absolutePath)
