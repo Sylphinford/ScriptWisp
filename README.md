@@ -2,7 +2,7 @@
 
 ScriptWisp 是一个个人自用的 Android 自动化宿主 App：借助系统无障碍服务读取当前界面控件，按 JSON 脚本执行点击、输入、滑动、等待、断言等操作，并在出错时尝试自检恢复。脚本完全由本地数据描述，不需要写代码或注入目标应用。
 
-当前版本：`0.3.1`（`applicationId`：`io.github.sylphinford.scriptwisp`，`minSdk 26` / `targetSdk 35`）。
+当前版本：`0.3.2`（`applicationId`：`io.github.sylphinford.scriptwisp`，`minSdk 26` / `targetSdk 35`）。
 
 > 使用前请阅读 [DISCLAIMER.md](DISCLAIMER.md)（免责声明）。
 

@@ -541,7 +541,8 @@ class ScriptEngine(
                 while (true) {
                     checkControl()
                     val node = try {
-                        findNode(svc, sel, 300, null)
+                        // read 是只读操作：允许匹配屏幕外/被折叠区域裁切的节点（如 WebView 底部卡片）
+                        findNode(svc, sel, 300, null, requireVisible = false)
                     } catch (_: TargetMissingException) {
                         null
                     }
@@ -648,6 +649,7 @@ class ScriptEngine(
         sel: Sel,
         timeoutMs: Long,
         targetPkg: String? = null,
+        requireVisible: Boolean = true,
     ): AccessibilityNodeInfo? {
         var deadline = SystemClock.elapsedRealtime() + timeoutMs
         var lastPackage: String? = null
@@ -666,7 +668,7 @@ class ScriptEngine(
                 lastPackage = root.packageName?.toString()
                 if (expectedPkg == null || lastPackage == expectedPkg) {
                     val matches = ArrayList<AccessibilityNodeInfo>()
-                    collectMatches(root, sel, matches)
+                    collectMatches(root, sel, matches, requireVisible)
                     if (matches.size > sel.index) return matches[sel.index]
                 }
             }
@@ -680,27 +682,36 @@ class ScriptEngine(
         }
     }
 
-    private fun collectMatches(node: AccessibilityNodeInfo, sel: Sel, out: MutableList<AccessibilityNodeInfo>) {
+    private fun collectMatches(
+        node: AccessibilityNodeInfo,
+        sel: Sel,
+        out: MutableList<AccessibilityNodeInfo>,
+        requireVisible: Boolean = true,
+    ) {
         if (out.size > sel.index) return
-        if (matches(node, sel)) out.add(node)
+        if (matches(node, sel, requireVisible)) out.add(node)
         if (out.size > sel.index) return
         val count = node.childCount
         for (i in 0 until count) {
             val child = node.getChild(i) ?: continue
-            collectMatches(child, sel, out)
+            collectMatches(child, sel, out, requireVisible)
             if (out.size > sel.index) return
         }
     }
 
-    private fun matches(node: AccessibilityNodeInfo, sel: Sel): Boolean {
-        // 只匹配当前对用户可见且区域非空的控件：过滤过场动画/隐藏遮罩里的不可见节点，
+    private fun matches(node: AccessibilityNodeInfo, sel: Sel, requireVisible: Boolean = true): Boolean {
+        // 默认只匹配当前对用户可见且区域非空的控件：过滤过场动画/隐藏遮罩里的不可见节点，
         // 避免 waitAny 被隐藏图标提前误命中，或 tap 到零尺寸节点。
-        if (!node.isVisibleToUser) return false
+        // requireVisible=false 仅用于只读的 read（读取屏幕外/被裁切卡片的文本或描述）。
         val rect = Rect()
-        node.getBoundsInScreen(rect)
-        if (rect.width() <= 0 || rect.height() <= 0) return false
+        if (requireVisible) {
+            if (!node.isVisibleToUser) return false
+            node.getBoundsInScreen(rect)
+            if (rect.width() <= 0 || rect.height() <= 0) return false
+        }
         val region = sel.region
         if (region != null) {
+            if (!requireVisible) node.getBoundsInScreen(rect)
             val cx = rect.centerX()
             val cy = rect.centerY()
             if (cx < region[0] || cx > region[2] || cy < region[1] || cy > region[3]) return false

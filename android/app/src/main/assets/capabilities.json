@@ -1,13 +1,13 @@
 {
   "engine": "scriptwisp",
   "applicationId": "io.github.sylphinford.scriptwisp",
-  "engineVersion": "0.3.1",
+  "engineVersion": "0.3.2",
   "schemaVersion": 1,
   "doc": "ScriptWisp 引擎能力清单。PC 端工具与 Android 宿主 App 共用同一份契约；AI 生成脚本前先读本文件，只允许使用这里声明的 op、参数名与类型。",
   "selector": {
     "by": ["id", "text", "textContains", "desc", "descContains", "clickableDesc", "className"],
     "fields": ["by", "value", "index", "region", "package"],
-    "note": "by=id 匹配完整 resource-id；text 精确匹配文本；textContains 包含匹配；desc 精确匹配内容描述；descContains 包含匹配内容描述（适合标题/数值会变的卡片，如 descContains \"进度\"）；clickableDesc 匹配可点击且带内容描述的控件（value 可为空串或子串，适合按区域点列表卡片等动态标题）；className 匹配控件类名。所有选择器只匹配当前可见（isVisibleToUser）且屏幕区域非空的控件，隐藏节点与零尺寸节点会被忽略（防过场动画/隐藏遮罩误命中）。index 从 0 开始，默认 0，可写数字或 {{var}} 模板（按动态序号取第 N 个匹配）；仅在同类匹配多个时使用。可选 region=[x1,y1,x2,y2] 只匹配中心点落在屏幕矩形内的节点，用于锁定无文字无 id 的图标（如弹窗关闭 X）。可选 package=<包名>（支持 {{key}} 模板）只在该应用处于前台时匹配；用于脚本不设全局 targetPackage 时给关键步骤做局部防误触，前台不符会触发恢复自检。"
+    "note": "by=id 匹配完整 resource-id；text 精确匹配文本；textContains 包含匹配；desc 精确匹配内容描述；descContains 包含匹配内容描述（适合标题/数值会变的卡片，如 descContains \"进度\"）；clickableDesc 匹配可点击且带内容描述的控件（value 可为空串或子串，适合按区域点列表卡片等动态标题）；className 匹配控件类名。除只读的 read 外，选择器只匹配当前可见（isVisibleToUser）且屏幕区域非空的控件，隐藏节点与零尺寸节点会被忽略（防过场动画/隐藏遮罩误命中）；read 作为只读操作允许匹配屏幕外/被裁切的节点（便于读取折叠在视口下方或滚动区域外的卡片进度）。index 从 0 开始，默认 0，可写数字或 {{var}} 模板（按动态序号取第 N 个匹配）；仅在同类匹配多个时使用。可选 region=[x1,y1,x2,y2] 只匹配中心点落在屏幕矩形内的节点，用于锁定无文字无 id 的图标（如弹窗关闭 X）。可选 package=<包名>（支持 {{key}} 模板）只在该应用处于前台时匹配；用于脚本不设全局 targetPackage 时给关键步骤做局部防误触，前台不符会触发恢复自检。"
   },
   "recovery": {
     "summary": "脚本级错误自检（可选顶层字段 recovery，v0.2.0+）：当步骤找不到目标（waitFor/tap 选择器/input/assert 超时、waitAny 无命中）或前台应用不是 targetPackage 时，不直接失败停止，而是读取当前界面并按规则尝试回到目标界面：按顺序用 handlers[i].screen 匹配当前屏幕，命中就执行对应 steps（如 back、launch、关弹窗）；都没命中就执行 fallback 通用步骤；随后等待 settleMs 重试原步骤，最多 maxAttempts 次，耗尽后才以最后错误失败。",
