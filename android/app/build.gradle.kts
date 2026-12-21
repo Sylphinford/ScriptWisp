@@ -1,8 +1,21 @@
+import java.io.File
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// 本地签名配置：android/keystore.properties（已 gitignore，不入库）
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) {
+        FileInputStream(keystorePropsFile).use { load(it) }
+    }
+}
+val hasReleaseKeystore = keystorePropsFile.exists()
 
 android {
     namespace = "io.github.sylphinford.scriptwisp"
@@ -16,9 +29,24 @@ android {
         versionName = "0.3.0"
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                val rawPath = keystoreProps.getProperty("storeFile") ?: ""
+                storeFile = File(rawPath).let { if (it.isAbsolute) it else rootProject.file(rawPath) }
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -48,7 +76,11 @@ val syncContract by tasks.registering(Copy::class) {
     into(layout.projectDirectory.dir("src/main/assets"))
 }
 tasks.configureEach {
-    if (name.startsWith("merge") && name.endsWith("Assets")) {
+    val readsAssets = (name.startsWith("merge") && name.endsWith("Assets")) ||
+        (name.startsWith("generate") && name.contains("Lint")) ||
+        name.startsWith("lintVital") ||
+        name.startsWith("lintRelease")
+    if (readsAssets) {
         dependsOn(syncContract)
     }
 }

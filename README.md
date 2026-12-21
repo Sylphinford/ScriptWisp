@@ -62,6 +62,17 @@ gradle -p android :app:assembleDebug
 
 也可以直接用 Android Studio 打开 `android/` 目录后 Build。构建时会自动把 `contract/capabilities.json` 同步进 `assets/`。
 
+Release 构建（`gradle -p android :app:assembleRelease`）需要签名：在 `android/keystore.properties`（已被 `.gitignore` 排除，不会入库）中提供：
+
+```properties
+storeFile=相对或绝对 keystore 路径
+storePassword=…
+keyAlias=…
+keyPassword=…
+```
+
+没有该文件时 release 产物将不带签名配置。
+
 ## 安装与首次设置
 
 ```bash
