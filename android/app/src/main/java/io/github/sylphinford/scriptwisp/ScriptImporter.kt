@@ -41,7 +41,7 @@ object ScriptImporter {
     private const val MAX_BYTES = 512 * 1024
     private val ID_RE = Regex("^[a-z0-9][a-z0-9_-]*$")
     private val KEY_RE = Regex("^[a-z_][a-z0-9_]*$")
-    private val SELECTOR_BY = listOf("id", "text", "textContains", "desc", "descContains", "clickableDesc", "className")
+    private val SELECTOR_BY = listOf("id", "idContains", "text", "textContains", "desc", "descContains", "clickableDesc", "className")
     private val SETTING_TYPES = setOf("text", "number", "switch", "select", "secret")
 
     /** 允许 AI 回复里夹带说明文字 / ```json 代码块：截取第一个 { 到最后一个 }。 */
@@ -204,6 +204,12 @@ object ScriptImporter {
         val by = sel.optString("by")
         if (by !in SELECTOR_BY) return "$path.by 必须是 ${SELECTOR_BY.joinToString("/")}"
         if (sel.optString("value").isEmpty() && by != "clickableDesc") return "$path.value 不能为空"
+        if (by == "id") {
+            val v = sel.optString("value")
+            if (!v.contains("{{") && !Regex("^(?:[A-Za-z0-9_.]+)?:id/\\S+$").matches(v)) {
+                return "$path.value 需为完整\"包名:id/name\"，或省略包名的短写 \":id/name\"（跨包/跨分身匹配）"
+            }
+        }
         sel.optJSONArray("region")?.let { r -> if (r.length() != 4) return "$path.region 必须是 [x1,y1,x2,y2]" }
         if (sel.has("package") && !sel.isNull("package")) {
             val pkg = sel.opt("package")

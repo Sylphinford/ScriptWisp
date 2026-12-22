@@ -605,6 +605,7 @@ class ScriptEngine(
         fun desc(): String {
             val base = when (by) {
                 "id" -> "id(\"$value\")"
+                "idContains" -> "idContains(\"$value\")"
                 "text" -> "text(\"$value\")"
                 "textContains" -> "textContains(\"$value\")"
                 "desc" -> "desc(\"$value\")"
@@ -717,7 +718,14 @@ class ScriptEngine(
             if (cx < region[0] || cx > region[2] || cy < region[1] || cy > region[3]) return false
         }
         return when (sel.by) {
-            "id" -> node.viewIdResourceName == sel.value
+            "id" -> if (sel.value.startsWith(":id/")) {
+                // 短写 :id/name：忽略包名前缀，匹配任意以该后缀结尾的 resource-id（跨分身/版本更稳）
+                node.viewIdResourceName?.endsWith(sel.value) == true
+            } else {
+                node.viewIdResourceName == sel.value
+            }
+            "idContains" -> sel.value.isNotEmpty() &&
+                node.viewIdResourceName?.contains(sel.value) == true
             "text" -> node.text?.toString() == sel.value
             "textContains" -> node.text?.toString()?.contains(sel.value) == true
             "desc" -> node.contentDescription?.toString() == sel.value

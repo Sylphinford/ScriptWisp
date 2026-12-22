@@ -6,10 +6,11 @@
 
 ## 1. 硬约束
 
-- 只能使用 capabilities.json 里声明的 `op`、参数名和 `selector.by`（id / text / textContains / desc / descContains / clickableDesc / className），禁止任何 JS、表达式、字符串拼接。
+- 只能使用 capabilities.json 里声明的 `op`、参数名和 `selector.by`（id / idContains / text / textContains / desc / descContains / clickableDesc / className），禁止任何 JS、表达式、字符串拼接。
 - 需要用户改的量一律抽成 `settings`（`{{key}}` 引用），不写死在步骤里；key 用 snake_case。
 - 文案、坐标、控件 id 必须来自最新页面快照，不许凭经验猜。
-- 选择器优先级：`id`（完整 resource-id）> `text` / `desc` > `className`(+`region` 区域限定)。同一页面有多个同文案控件时加 `index` 或换更具体的属性。
+- 选择器优先级：`id` > `idContains` > `text` / `desc` > `className`(+`region` 区域限定)。同一页面有多个同文案控件时加 `index` 或换更具体的属性。
+- **id 写法与跨版本兜底**：`id` 的 value 写完整 `包名:id/name` 为精确匹配；写短写 `:id/name`（如 `:id/list_item_title`）忽略包名前缀，匹配任意以 `:id/name` 结尾的节点（跨分身/改包名/前缀变化更稳，dump 建议选择器默认给短写）。不同版本 id 后缀被改名/混淆时用 `idContains`（对完整 resource-id 做子串匹配，value 非空，支持模板）。**若某版本节点的 resource-id 为空或根本没有该 id，id/idContains 必然找不到**，必须用 `text`/`textContains`/`desc`/`descContains`/`clickableDesc`(+`region`) 兜底；跨版本/跨机型流程可用 `waitAny` 把“有 id 的新版布局”和“无 id 的 desc+region 兜底”并列成多个 case，哪个命中走哪个。
 - 坐标 `x/y` 只在确实没有节点可定位时用，并在 description 里写明原因。
 - 除只读的 `read` 外，选择器只匹配**当前可见且屏幕区域非空**的控件（隐藏节点、零尺寸节点会被忽略）：过场动画里的隐藏图标不会让 `waitAny` 提前误命中；相应地，等页面稳定后控件可见才会命中。`read` 允许读取屏幕外/被裁切的节点（如折叠在首屏下方的卡片进度），读取前仍建议下滑到卡片可见以便人工核对。
 - 不点弹窗、落地页里的诱导按钮（如「安装」「了解详情」「打开商店」「继续观看」），只点「关闭 / 跳过 / X / 返回」这类退出控件。
@@ -131,6 +132,7 @@
 
 - **新选择器 `descContains`**：内容描述包含匹配，用于文字/数值会变的卡片（如 `{"by":"descContains","value":"进度"}`）。
 - **新选择器 `clickableDesc`**（value 可为空）：匹配“可点击且 content-desc 非空”的控件，常配 `region` 点列表里的动态卡片：`{"by":"clickableDesc","value":"","region":[60,420,880,1150]}`。
+- **通用 id：短写与 `idContains`**：`id` 用 `:id/name` 短写忽略包名前缀；`idContains` 对 resource-id 做子串匹配（如 `{"by":"idContains","value":":id/list_item_"}`），适合 id 后缀随版本改名/混淆的差异；节点没有 resource-id 时两者都无效，改用 desc 类选择器或 `waitAny` 多布局分支。
 - **选择器 `index` 支持模板**：`{"by":"id","value":"com.demo.app:id/list_item_title","index":"{{row_idx}}"}`，配合 `counter` 可在循环里切换匹配项。
 - **随机词库**：模板函数 `{{pick:词1|词2|...|词100}}`，每次渲染随机选一个；放进 `input.text` 即可每次输入随机内容（如随机搜索词）。校验器会检查 pick 列表非空。
 - **运行时变量**（只在本次运行内有效）：

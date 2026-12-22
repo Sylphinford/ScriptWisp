@@ -2,14 +2,14 @@
 
 ScriptWisp 是一个个人自用的 Android 自动化宿主 App：借助系统无障碍服务读取当前界面控件，按 JSON 脚本执行点击、输入、滑动、等待、断言等操作，并在出错时尝试自检恢复。脚本完全由本地数据描述，不需要写代码或注入目标应用。
 
-当前版本：`0.3.2`（`applicationId`：`io.github.sylphinford.scriptwisp`，`minSdk 26` / `targetSdk 35`）。
+当前版本：`0.3.3`（`applicationId`：`io.github.sylphinford.scriptwisp`，`minSdk 26` / `targetSdk 35`）。
 
 > 使用前请阅读 [DISCLAIMER.md](DISCLAIMER.md)（免责声明）。
 
 ## 特性
 
 - **JSON 脚本 DSL**：15 种操作（`launch` / `waitFor` / `tap` / `input` / `swipe` / `assert` / `sleep` / `back` / `home` / `if` / `loop` / `waitAny` / `counter` / `read` / `screenshot`），由 `contract/capabilities.json` 统一定义。
-- **多种选择器**：`id`、`text`、`textContains`、`desc`、`descContains`、`clickableDesc`、`className`，可叠加 `index`（支持 `{{var}}` 模板）、`region`、`package`。
+- **多种选择器**：`id`（完整 `包名:id/name` 精确匹配，或跨包/跨分身的短写 `:id/name`）、`idContains`（resource-id 子串匹配）、`text`、`textContains`、`desc`、`descContains`、`clickableDesc`、`className`，可叠加 `index`（支持 `{{var}}` 模板）、`region`、`package`。
 - **模板与变量**：`{{key}}` 引用设置项或运行时变量；`{{pick:词1|词2|…}}` 随机取值；`counter` / `read` 维护运行时变量；白名单条件表达式（无 eval）。
 - **错误自检 `recovery`**：找不到目标或前台应用不符时，按当前界面匹配 handler 或执行 fallback，回到目标界面并重试原步骤（最多 `maxAttempts` 次）。
 - **随机偏移**：`tap` / `swipe` 的 `jitter`、`durationJitter` 降低固定落点与固定按压时长的机械特征。

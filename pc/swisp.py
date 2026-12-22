@@ -113,12 +113,16 @@ def grab_ui_xml(serial):
 # ---------------------------------------------------------------------- ui parse
 
 BOUNDS_RE = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
-SELECTOR_BY = ("id", "text", "textContains", "desc", "descContains", "clickableDesc", "className")
+ID_VALUE_RE = re.compile(r"^(?:[A-Za-z0-9_.]+)?:id/\S+$")
+SELECTOR_BY = ("id", "idContains", "text", "textContains", "desc", "descContains", "clickableDesc", "className")
 
 
 def _suggest_selector(node):
     if node["id"]:
-        return {"by": "id", "value": node["id"]}
+        # 优先建议省略包名的短写 :id/name：跨版本/分身/前缀变化时仍可命中
+        rid = node["id"]
+        idx = rid.find(":id/")
+        return {"by": "id", "value": rid[idx:] if idx >= 0 else rid}
     if node["text"]:
         return {"by": "text", "value": node["text"]}
     if node["desc"]:
@@ -528,11 +532,17 @@ class Validator:
         allowed_by = self.caps.get("selector", {}).get("by", list(SELECTOR_BY))
         if value.get("by") not in allowed_by:
             self.err(f"{path}.by", f"必须是 {'/'.join(allowed_by)} 之一")
+        by = value.get("by")
         val = value.get("value")
-        if not isinstance(val, str) or (not val and value.get("by") != "clickableDesc"):
+        if not isinstance(val, str) or (not val and by != "clickableDesc"):
             self.err(f"{path}.value", "必须是非空字符串（clickableDesc 可为空串）")
-        elif "{{" in val:
-            self._check_refs(val, f"{path}.value")
+        else:
+            if "{{" in val:
+                self._check_refs(val, f"{path}.value")
+            if by == "id" and "{{" not in val and not ID_VALUE_RE.match(val):
+                self.err(f"{path}.value", 'id 选择器需为完整 "包名:id/name"，或省略包名的短写 ":id/name"（跨包/跨分身匹配）')
+            if by == "idContains" and not val.strip():
+                self.err(f"{path}.value", "idContains 的 value 不能为空白")
         index = value.get("index", _MISSING)
         if index is not _MISSING:
             if isinstance(index, str) and "{{" in index:
