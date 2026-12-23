@@ -1,6 +1,7 @@
 package io.github.sylphinford.scriptwisp.engine
 
 import android.content.Context
+import io.github.sylphinford.scriptwisp.alerts.RunAlerts
 import io.github.sylphinford.scriptwisp.model.ScriptMeta
 import io.github.sylphinford.scriptwisp.overlay.FloatingOverlay
 import io.github.sylphinford.scriptwisp.service.RunService
@@ -77,6 +78,13 @@ object RunCoordinator {
                         val id = finishedId
                         if (id != null) appContext?.let { ctx -> persistLogs(ctx, id, state, summary, finishedName) }
                         FloatingOverlay.onRunFinished()
+                        // 完成 / 中断（失败、停止）时按偏好震动或播放通知音
+                        appContext?.let { ctx ->
+                            try {
+                                RunAlerts.onRunFinished(ctx, state, finishedName, summary)
+                            } catch (_: Exception) {
+                            }
+                        }
                         appContext?.let { ctx ->
                             try {
                                 if (FloatingOverlay.isActive()) {

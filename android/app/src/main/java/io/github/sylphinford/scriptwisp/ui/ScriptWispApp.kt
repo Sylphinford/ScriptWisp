@@ -44,6 +44,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -84,6 +85,7 @@ import io.github.sylphinford.scriptwisp.R
 import io.github.sylphinford.scriptwisp.ScriptImporter
 import io.github.sylphinford.scriptwisp.ScriptStore
 import io.github.sylphinford.scriptwisp.SettingsStore
+import io.github.sylphinford.scriptwisp.alerts.RunAlerts
 import io.github.sylphinford.scriptwisp.engine.RunCoordinator
 import io.github.sylphinford.scriptwisp.engine.RunLog
 import io.github.sylphinford.scriptwisp.engine.RunState
@@ -639,6 +641,9 @@ private fun HomeScreen(
             }
         }
 
+        Spacer(Modifier.height(8.dp))
+        AlertReminderCard()
+
         Text(
             "脚本目录：${ScriptStore.scriptsDir(context).absolutePath}",
             style = MaterialTheme.typography.labelSmall,
@@ -672,6 +677,56 @@ private fun HomeScreen(
                         ScriptCard(loaded, onRunClick, onManage)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** 首页「任务结束提醒」卡片：脚本完成或中断时震动 / 通知音，可单独开关，并可测试。 */
+@Composable
+private fun AlertReminderCard() {
+    val context = LocalContext.current
+    var vibrate by remember { mutableStateOf(RunAlerts.vibrateEnabled(context)) }
+    var sound by remember { mutableStateOf(RunAlerts.soundEnabled(context)) }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("任务结束提醒", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (!vibrate && !sound) {
+                            "已关闭：脚本完成或中断时不再提醒"
+                        } else {
+                            "完成或中断（失败/停止）时提醒：" +
+                                listOfNotNull("震动".takeIf { vibrate }, "通知音".takeIf { sound }).joinToString(" + ")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (vibrate || sound) {
+                    TextButton(onClick = { RunAlerts.preview(context) }) { Text("测试") }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = vibrate,
+                    onClick = {
+                        vibrate = !vibrate
+                        RunAlerts.setVibrate(context, vibrate)
+                    },
+                    label = { Text("震动") },
+                )
+                Spacer(Modifier.width(8.dp))
+                FilterChip(
+                    selected = sound,
+                    onClick = {
+                        sound = !sound
+                        RunAlerts.setSound(context, sound)
+                    },
+                    label = { Text("通知音") },
+                )
             }
         }
     }
