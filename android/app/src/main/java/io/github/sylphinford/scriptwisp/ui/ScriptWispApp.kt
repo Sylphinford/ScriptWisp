@@ -49,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -99,6 +100,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private data class PendingOverwrite(val raw: String, val id: String, val existingName: String)
 
@@ -682,12 +684,21 @@ private fun HomeScreen(
     }
 }
 
-/** 首页「任务结束提醒」卡片：脚本完成或中断时震动 / 通知音，可单独开关，并可测试。 */
+/** 首页「任务结束提醒」卡片：完成/中断时震动（可调时长与强度）或发系统通知（通知音），可开关与测试。 */
 @Composable
 private fun AlertReminderCard() {
     val context = LocalContext.current
     var vibrate by remember { mutableStateOf(RunAlerts.vibrateEnabled(context)) }
     var sound by remember { mutableStateOf(RunAlerts.soundEnabled(context)) }
+    var vibrateMs by remember { mutableStateOf(RunAlerts.vibrateDurationMs(context).toFloat()) }
+    var strength by remember { mutableStateOf(RunAlerts.vibrateStrength(context).toFloat()) }
+    val resumeTick = UiSignals.resumeTick
+    var notifOk by remember(resumeTick) { mutableStateOf(RunAlerts.notificationsAllowed(context)) }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notifOk = RunAlerts.notificationsAllowed(context)
+    }
+    val durationInt = ((vibrateMs / 10f).roundToInt() * 10).coerceIn(100, 3000)
+    val strengthInt = strength.roundToInt().coerceIn(10, 100)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -697,8 +708,10 @@ private fun AlertReminderCard() {
                         if (!vibrate && !sound) {
                             "已关闭：脚本完成或中断时不再提醒"
                         } else {
-                            "完成或中断（失败/停止）时提醒：" +
-                                listOfNotNull("震动".takeIf { vibrate }, "通知音".takeIf { sound }).joinToString(" + ")
+                            "完成或中断（失败/停止）时提醒：" + listOfNotNull(
+                                if (vibrate) "震动 ${durationInt}ms/强度 ${strengthInt}%" else null,
+                                if (sound) "系统通知音" else null,
+                            ).joinToString(" + ")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -724,8 +737,58 @@ private fun AlertReminderCard() {
                     onClick = {
                         sound = !sound
                         RunAlerts.setSound(context, sound)
+                        notifOk = RunAlerts.notificationsAllowed(context)
                     },
                     label = { Text("通知音") },
+                )
+                if (sound && !notifOk) {
+                    Spacer(Modifier.width(4.dp))
+                    TextButton(onClick = {
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            try {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }) { Text("开启通知权限") }
+                }
+            }
+            if (sound && !notifOk) {
+                Text(
+                    "通知权限未开启：通知音走系统通知通道，需要允许 ScriptWisp 发送通知（媒体静音不影响）。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            if (vibrate) {
+                Spacer(Modifier.height(2.dp))
+                Text("震动时长 ${durationInt} ms", style = MaterialTheme.typography.labelMedium)
+                Slider(
+                    value = vibrateMs,
+                    onValueChange = { vibrateMs = it },
+                    valueRange = 100f..3000f,
+                    onValueChangeFinished = {
+                        vibrateMs = ((vibrateMs / 10f).roundToInt().coerceIn(10, 300) * 10).toFloat()
+                        RunAlerts.setVibrateDurationMs(context, vibrateMs.toLong())
+                    },
+                )
+                Text("震动强度 ${strengthInt}%", style = MaterialTheme.typography.labelMedium)
+                Slider(
+                    value = strength,
+                    onValueChange = { strength = it },
+                    valueRange = 10f..100f,
+                    onValueChangeFinished = {
+                        strength = strength.roundToInt().coerceIn(10, 100).toFloat()
+                        RunAlerts.setVibrateStrength(context, strength.toInt())
+                    },
                 )
             }
         }
