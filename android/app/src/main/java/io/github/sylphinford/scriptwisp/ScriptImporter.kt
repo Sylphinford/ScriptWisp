@@ -141,7 +141,8 @@ object ScriptImporter {
     }
 
     private fun validateSteps(steps: JSONArray, ops: Set<String>, path: String, depth: Int): String? {
-        if (depth > 6) return "$path 嵌套过深"
+        // 引擎与 CLI 均不限层数（递归执行）；这里保留宽松上限仅防病态 JSON（loop/if/waitAny 嵌套 20 层足够）
+        if (depth > 20) return "$path 嵌套过深"
         for (i in 0 until steps.length()) {
             val step = steps.optJSONObject(i) ?: return "$path[$i] 必须是对象"
             val op = step.optString("op")
